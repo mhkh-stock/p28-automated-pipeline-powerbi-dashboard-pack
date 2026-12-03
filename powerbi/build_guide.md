@@ -18,7 +18,10 @@ Power BI Desktop → Get Data → Text/CSV → import
   Remove Duplicates, then Add Column → Year, Month, Month Name, Day,
   Day Name from the date; add a custom column `is_weekend` =
   `if Date.DayOfWeek([order_date], Day.Sunday) = 0 or
-  Date.DayOfWeek([order_date], Day.Sunday) = 6 then 1 else 0`.
+  Date.DayOfWeek([order_date], Day.Sunday) = 5 or
+  Date.DayOfWeek([order_date], Day.Sunday) = 6 then 1 else 0`
+  (Sunday, Friday, Saturday — weekend is Friday–Sunday in this
+  market, the shop's busy days).
   (Or export it from SQLite with the query in `powerbi/model.md`.)
 - **dim_product:** Reference `fact_orders`, keep `product_id`,
   `product_name`, `category`, `unit_price_pkr`, Remove Duplicates on

@@ -139,10 +139,19 @@ def build_pdf(h):
                      cr(f"{cat['units']:,}"), cr(money(cat["revenue"])),
                      cr(f"{cat['share']:.2f}%")])
     story.append(table(rows, [36 * mm, 24 * mm, 24 * mm, 56 * mm, 38 * mm]))
+    # One Smartphone X1 order vs one grocery order, both from the
+    # warehouse — computed, never typed (the old hardcoded "14" was
+    # wrong: the real ratio is ~27).
+    _x1_aov = h["top_product"]["revenue"] / h["top_product"]["orders"]
+    _groc = next(c for c in h["sales_by_category"]
+                 if c["category"] == "Groceries")
+    _groc_aov = _groc["revenue"] / _groc["orders"]
+    _x1_vs_grocery = round(_x1_aov / _groc_aov)
     story.append(Paragraph(
         f"Electronics is {h['top_category']['share']:.2f}% of revenue on "
         f"only {h['top_category']['orders']:,} orders — one Smartphone X1 "
-        "sale is worth about 14 grocery orders. Groceries bring the most "
+        f"sale is worth about {_x1_vs_grocery} grocery orders. "
+        f"Groceries bring the most "
         f"orders ({h['sales_by_category'][2]['orders']:,}) at the lowest "
         "ticket: the footfall category, not the money category. The "
         "dashboard keeps both facts in front of the owner at once, instead "

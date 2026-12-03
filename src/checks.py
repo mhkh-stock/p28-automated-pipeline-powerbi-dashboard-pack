@@ -173,6 +173,13 @@ def main():
     check("raw: top product Smartphone X1 / PKR 15,104,322.30",
           top_prod[0] == "Smartphone X1" and close(top_prod[1], 15104322.30),
           str(top_prod))
+    groc = [c for c in clean if c["category"] == "Groceries"]
+    groc_aov = sum(c["total"] for c in groc) / len(groc)
+    x1_orders = sum(1 for c in clean if c["product"] == "Smartphone X1")
+    x1_aov = top_prod[1] / x1_orders
+    check("raw: one Smartphone X1 order worth ~27 grocery orders",
+          round(x1_aov / groc_aov) == 27,
+          f"X1 AOV {x1_aov:,.2f} / grocery AOV {groc_aov:,.2f} = {x1_aov / groc_aov:.1f}")
 
     # ---- 2. Warehouse agrees with the independent recompute ----
     conn = sqlite3.connect(DB)
@@ -209,6 +216,10 @@ def main():
     check("db: months Oct 497 / Nov 1597",
           dict(conn.execute("SELECT month, orders FROM mart_sales_by_month").fetchall())
           == {"2026-10": 497, "2026-11": 1597})
+    check("db: 13 weekend days in dim_date (Fri-Sun)",
+          conn.execute("SELECT COUNT(*) FROM dim_date WHERE is_weekend = 1").fetchone()[0] == 13)
+    check("db: Friday 2026-10-30 is a weekend day",
+          conn.execute("SELECT is_weekend FROM dim_date WHERE order_date = '2026-10-30'").fetchone()[0] == 1)
     conn.close()
 
     # ---- 3. Idempotency: a second pipeline run adds 0 rows ----
@@ -241,6 +252,15 @@ def main():
               close(analysis[key], exp[exp_key]) if isinstance(exp[exp_key], float)
               else analysis[key] == exp[exp_key],
               f"{analysis[key]} vs {exp[exp_key]}")
+    we = {w["day_type"]: w for w in analysis["weekend_vs_weekday"]}
+    check("analysis.json: weekend 13 days / 997 orders / PKR 17,252,753.50",
+          we["Weekend"]["days"] == 13 and we["Weekend"]["orders"] == 997
+          and close(we["Weekend"]["revenue"], 17252753.50),
+          str(we["Weekend"]))
+    check("analysis.json: weekday 17 days / 1,097 orders / PKR 21,320,786.00",
+          we["Weekday"]["days"] == 17 and we["Weekday"]["orders"] == 1097
+          and close(we["Weekday"]["revenue"], 21320786.00),
+          str(we["Weekday"]))
 
     # ---- 5. test_results.json ----
     tests = json.loads((OUT / "test_results.json").read_text())
@@ -310,6 +330,12 @@ def main():
     check("workbook source: daily table values are formulas",
           isinstance(wb_src["Sales summary"]["B22"].value, str)
           and wb_src["Sales summary"]["B22"].value.startswith("=COUNTIF"))
+    method_text = " ".join(str(c.value) for row in wb_src["Method"].iter_rows()
+                           for c in row if c.value)
+    check("workbook Method reproduce list includes src/headlines.py",
+          "src/headlines.py" in method_text)
+    check("workbook Method reproduce list includes pip install",
+          "pip install -r requirements.txt" in method_text)
     shutil.rmtree(recalc_dir)
 
     # ---- 7. Preview PNGs + star-schema diagram ----
@@ -387,7 +413,9 @@ def main():
     for needle in ["2,094", "30 daily", "PKR 38,573,539.50", "18,420.98",
                    "4,848", "69.8", "240", "24 products", "14/14",
                    "17 quarantined", "Smartphone X1", "50.41%", "65.04%",
-                   "2026-11-20", "1,962,402.65"]:
+                   "2026-11-20", "1,962,402.65",
+                   "about 27 grocery orders", "16 headline numbers",
+                   "997", "17,252,753.50", "76.7", "64.5"]:
         check(f"README contains {needle!r}", needle in readme)
 
     passed = sum(1 for _, ok, _ in RESULTS if ok)

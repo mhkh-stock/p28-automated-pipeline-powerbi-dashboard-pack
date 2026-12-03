@@ -14,7 +14,11 @@ SELECT DISTINCT
         WHEN 0 THEN 'Sunday' WHEN 1 THEN 'Monday' WHEN 2 THEN 'Tuesday'
         WHEN 3 THEN 'Wednesday' WHEN 4 THEN 'Thursday'
         WHEN 5 THEN 'Friday' WHEN 6 THEN 'Saturday' END,
-    CASE WHEN CAST(strftime('%w', order_date) AS INTEGER) IN (0, 6) THEN 1 ELSE 0 END
+    -- is_weekend is Friday-Sunday in this market (the shop's busy
+    -- days): strftime('%w') 0=Sunday, 5=Friday, 6=Saturday. The
+    -- generator gives Fri/Sat/Sun the higher order volume, and the
+    -- README states the same definition, so the flag must match it.
+    CASE WHEN CAST(strftime('%w', order_date) AS INTEGER) IN (0, 5, 6) THEN 1 ELSE 0 END
 FROM silver_orders
 ORDER BY order_date;
 

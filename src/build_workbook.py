@@ -285,11 +285,11 @@ def main():
         "25 Oct – 23 Nov 2026 only, so there is no year-ago comparison in "
         "the data itself; the DAX pack includes a prior-period measure "
         "that activates once a second month of files is loaded.",
-        "Reproduce: python3 src/generate_data.py, then "
-        "src/run_pipeline.py --rebuild, src/run_tests.py, "
-        "src/build_previews.py, src/build_workbook.py, src/build_report.py, "
-        "src/checks.py. The .db rebuilds from the scripts and is never "
-        "committed.",
+        "Reproduce: pip install -r requirements.txt, then "
+        "python3 src/generate_data.py, src/run_pipeline.py --rebuild, "
+        "src/run_tests.py, src/headlines.py, src/build_previews.py, "
+        "src/build_workbook.py, src/build_report.py, src/checks.py. "
+        "The .db rebuilds from the scripts and is never committed.",
     ]
     for i, line in enumerate(lines):
         r = 3 + i

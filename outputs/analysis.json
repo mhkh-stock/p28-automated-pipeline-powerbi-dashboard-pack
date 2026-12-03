@@ -434,7 +434,7 @@
       "rows_in_file": 73,
       "rows_loaded": 73,
       "rows_quarantined": 0,
-      "loaded_at": "2026-11-24 05:26:01 UTC",
+      "loaded_at": "2026-12-03 06:50:04 UTC",
       "status": "loaded"
     },
     {
@@ -444,7 +444,7 @@
       "rows_in_file": 64,
       "rows_loaded": 64,
       "rows_quarantined": 0,
-      "loaded_at": "2026-11-24 05:26:02 UTC",
+      "loaded_at": "2026-12-03 06:50:05 UTC",
       "status": "loaded"
     },
     {
@@ -454,7 +454,7 @@
       "rows_in_file": 71,
       "rows_loaded": 71,
       "rows_quarantined": 0,
-      "loaded_at": "2026-11-24 05:26:02 UTC",
+      "loaded_at": "2026-12-03 06:50:05 UTC",
       "status": "loaded"
     },
     {
@@ -464,7 +464,7 @@
       "rows_in_file": 67,
       "rows_loaded": 67,
       "rows_quarantined": 0,
-      "loaded_at": "2026-11-24 05:26:02 UTC",
+      "loaded_at": "2026-12-03 06:50:05 UTC",
       "status": "loaded"
     },
     {
@@ -474,7 +474,7 @@
       "rows_in_file": 62,
       "rows_loaded": 61,
       "rows_quarantined": 1,
-      "loaded_at": "2026-11-24 05:26:03 UTC",
+      "loaded_at": "2026-12-03 06:50:05 UTC",
       "status": "loaded"
     },
     {
@@ -484,7 +484,7 @@
       "rows_in_file": 78,
       "rows_loaded": 78,
       "rows_quarantined": 0,
-      "loaded_at": "2026-11-24 05:26:03 UTC",
+      "loaded_at": "2026-12-03 06:50:06 UTC",
       "status": "loaded"
     },
     {
@@ -494,7 +494,7 @@
       "rows_in_file": 85,
       "rows_loaded": 85,
       "rows_quarantined": 0,
-      "loaded_at": "2026-11-24 05:26:03 UTC",
+      "loaded_at": "2026-12-03 06:50:06 UTC",
       "status": "loaded"
     },
     {
@@ -504,7 +504,7 @@
       "rows_in_file": 80,
       "rows_loaded": 80,
       "rows_quarantined": 0,
-      "loaded_at": "2026-11-24 05:26:03 UTC",
+      "loaded_at": "2026-12-03 06:50:06 UTC",
       "status": "loaded"
     },
     {
@@ -514,7 +514,7 @@
       "rows_in_file": 64,
       "rows_loaded": 62,
       "rows_quarantined": 2,
-      "loaded_at": "2026-11-24 05:26:04 UTC",
+      "loaded_at": "2026-12-03 06:50:07 UTC",
       "status": "loaded"
     },
     {
@@ -524,7 +524,7 @@
       "rows_in_file": 66,
       "rows_loaded": 66,
       "rows_quarantined": 0,
-      "loaded_at": "2026-11-24 05:26:04 UTC",
+      "loaded_at": "2026-12-03 06:50:07 UTC",
       "status": "loaded"
     },
     {
@@ -534,7 +534,7 @@
       "rows_in_file": 63,
       "rows_loaded": 62,
       "rows_quarantined": 1,
-      "loaded_at": "2026-11-24 05:26:05 UTC",
+      "loaded_at": "2026-12-03 06:50:08 UTC",
       "status": "loaded"
     },
     {
@@ -544,7 +544,7 @@
       "rows_in_file": 62,
       "rows_loaded": 62,
       "rows_quarantined": 0,
-      "loaded_at": "2026-11-24 05:26:05 UTC",
+      "loaded_at": "2026-12-03 06:50:08 UTC",
       "status": "loaded"
     },
     {
@@ -554,7 +554,7 @@
       "rows_in_file": 75,
       "rows_loaded": 74,
       "rows_quarantined": 1,
-      "loaded_at": "2026-11-24 05:26:05 UTC",
+      "loaded_at": "2026-12-03 06:50:08 UTC",
       "status": "loaded"
     },
     {
@@ -564,7 +564,7 @@
       "rows_in_file": 84,
       "rows_loaded": 84,
       "rows_quarantined": 0,
-      "loaded_at": "2026-11-24 05:26:06 UTC",
+      "loaded_at": "2026-12-03 06:50:09 UTC",
       "status": "loaded"
     },
     {
@@ -574,7 +574,7 @@
       "rows_in_file": 75,
       "rows_loaded": 74,
       "rows_quarantined": 1,
-      "loaded_at": "2026-11-24 05:26:06 UTC",
+      "loaded_at": "2026-12-03 06:50:09 UTC",
       "status": "loaded"
     },
     {
@@ -584,7 +584,7 @@
       "rows_in_file": 68,
       "rows_loaded": 68,
       "rows_quarantined": 0,
-      "loaded_at": "2026-11-24 05:26:07 UTC",
+      "loaded_at": "2026-12-03 06:50:09 UTC",
       "status": "loaded"
     },
     {
@@ -594,7 +594,7 @@
       "rows_in_file": 62,
       "rows_loaded": 60,
       "rows_quarantined": 2,
-      "loaded_at": "2026-11-24 05:26:07 UTC",
+      "loaded_at": "2026-12-03 06:50:10 UTC",
       "status": "loaded"
     },
     {
@@ -604,7 +604,7 @@
       "rows_in_file": 64,
       "rows_loaded": 64,
       "rows_quarantined": 0,
-      "loaded_at": "2026-11-24 05:26:08 UTC",
+      "loaded_at": "2026-12-03 06:50:10 UTC",
       "status": "loaded"
     },
     {
@@ -614,7 +614,7 @@
       "rows_in_file": 66,
       "rows_loaded": 65,
       "rows_quarantined": 1,
-      "loaded_at": "2026-11-24 05:26:08 UTC",
+      "loaded_at": "2026-12-03 06:50:11 UTC",
       "status": "loaded"
     },
     {
@@ -624,7 +624,7 @@
       "rows_in_file": 76,
       "rows_loaded": 76,
       "rows_quarantined": 0,
-      "loaded_at": "2026-11-24 05:26:09 UTC",
+      "loaded_at": "2026-12-03 06:50:11 UTC",
       "status": "loaded"
     },
     {
@@ -634,7 +634,7 @@
       "rows_in_file": 74,
       "rows_loaded": 73,
       "rows_quarantined": 1,
-      "loaded_at": "2026-11-24 05:26:09 UTC",
+      "loaded_at": "2026-12-03 06:50:12 UTC",
       "status": "loaded"
     },
     {
@@ -644,7 +644,7 @@
       "rows_in_file": 72,
       "rows_loaded": 72,
       "rows_quarantined": 0,
-      "loaded_at": "2026-11-24 05:26:10 UTC",
+      "loaded_at": "2026-12-03 06:50:13 UTC",
       "status": "loaded"
     },
     {
@@ -654,7 +654,7 @@
       "rows_in_file": 73,
       "rows_loaded": 72,
       "rows_quarantined": 1,
-      "loaded_at": "2026-11-24 05:26:11 UTC",
+      "loaded_at": "2026-12-03 06:50:13 UTC",
       "status": "loaded"
     },
     {
@@ -664,7 +664,7 @@
       "rows_in_file": 62,
       "rows_loaded": 62,
       "rows_quarantined": 0,
-      "loaded_at": "2026-11-24 05:26:12 UTC",
+      "loaded_at": "2026-12-03 06:50:14 UTC",
       "status": "loaded"
     },
     {
@@ -674,7 +674,7 @@
       "rows_in_file": 66,
       "rows_loaded": 65,
       "rows_quarantined": 1,
-      "loaded_at": "2026-11-24 05:26:13 UTC",
+      "loaded_at": "2026-12-03 06:50:15 UTC",
       "status": "loaded"
     },
     {
@@ -684,7 +684,7 @@
       "rows_in_file": 66,
       "rows_loaded": 65,
       "rows_quarantined": 1,
-      "loaded_at": "2026-11-24 05:26:14 UTC",
+      "loaded_at": "2026-12-03 06:50:15 UTC",
       "status": "loaded"
     },
     {
@@ -694,7 +694,7 @@
       "rows_in_file": 77,
       "rows_loaded": 76,
       "rows_quarantined": 1,
-      "loaded_at": "2026-11-24 05:26:15 UTC",
+      "loaded_at": "2026-12-03 06:50:16 UTC",
       "status": "loaded"
     },
     {
@@ -704,7 +704,7 @@
       "rows_in_file": 78,
       "rows_loaded": 77,
       "rows_quarantined": 1,
-      "loaded_at": "2026-11-24 05:26:16 UTC",
+      "loaded_at": "2026-12-03 06:50:17 UTC",
       "status": "loaded"
     },
     {
@@ -714,7 +714,7 @@
       "rows_in_file": 77,
       "rows_loaded": 76,
       "rows_quarantined": 1,
-      "loaded_at": "2026-11-24 05:26:18 UTC",
+      "loaded_at": "2026-12-03 06:50:18 UTC",
       "status": "loaded"
     },
     {
@@ -724,22 +724,22 @@
       "rows_in_file": 61,
       "rows_loaded": 60,
       "rows_quarantined": 1,
-      "loaded_at": "2026-11-24 05:26:19 UTC",
+      "loaded_at": "2026-12-03 06:50:19 UTC",
       "status": "loaded"
     }
   ],
   "weekend_vs_weekday": [
     {
       "day_type": "Weekend",
-      "days": 9,
-      "orders": 693,
-      "revenue": 12089713.45
+      "days": 13,
+      "orders": 997,
+      "revenue": 17252753.5
     },
     {
       "day_type": "Weekday",
-      "days": 21,
-      "orders": 1401,
-      "revenue": 26483826.05
+      "days": 17,
+      "orders": 1097,
+      "revenue": 21320786.0
     }
   ]
 }

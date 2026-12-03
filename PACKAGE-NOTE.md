@@ -65,8 +65,8 @@ Electronics 65.04% of revenue on only 500 orders while Groceries
 bring the most orders (736), the top product (Smartphone X1) alone
 worth PKR 15,104,322.30 and the top 10 together 82.14% of the
 month's revenue, best day 2026-11-20 at PKR 1,962,402.65 and worst
-day 2026-10-30 at PKR 838,444.90, weekends running 77.0 orders a
-day against 66.7 on weekdays, 14/14 data-quality tests passing, the
+day 2026-10-30 at PKR 838,444.90, weekends running 76.7 orders a
+day against 64.5 on weekdays, 14/14 data-quality tests passing, the
 full verification suite passing including a LibreOffice
 recalculation of the workbook with zero error values, a verified
 2-page report PDF, and a second pipeline run that added 0 rows —

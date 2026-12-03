@@ -73,7 +73,7 @@ Weekend means Friday–Sunday in this market (the shop's busy days).
 
 | File | What it does |
 |---|---|
-| `outputs/pipeline_dashboard_SAMPLE.xlsx` | The deliverable: Cover (headline numbers, live) + Orders (2,094 orders, filterable) + Sales summary (21 headline numbers, all formulas, plus the daily table) + Channel + Top products + Method |
+| `outputs/pipeline_dashboard_SAMPLE.xlsx` | The deliverable: Cover (headline numbers, live) + Orders (2,094 orders, filterable) + Sales summary (16 headline numbers, all formulas, plus the daily table) + Channel + Top products + Method |
 | `outputs/pipeline_report_SAMPLE.pdf` | 2-page report: question, headline numbers, channel/category findings, top products, the quarantine, recommendations |
 | `powerbi/model.md` | The Power BI model: tables, relationships, star-schema diagram (Mermaid + rendered PNG) |
 | `powerbi/dax_measures.md` | 12 DAX measures (revenue, orders, AOV, prior-period growth, channel/category shares, top category/product) |
@@ -99,8 +99,8 @@ Weekend means Friday–Sunday in this market (the shop's busy days).
 | `src/build_previews.py` | Builds the 4 Power BI page previews + the star-schema diagram |
 | `src/build_workbook.py` | Builds the workbook: 6 sheets, live formulas |
 | `src/build_report.py` | Builds the 2-page report PDF + `dq_report.md` |
-| `src/checks.py` | Verification suite — 153 automated checks, all passing (incl. LibreOffice recalc + a second pipeline run that must add 0 rows) |
-| `requirements.txt` | Pinned: `openpyxl==3.1.2`, `reportlab==5.0.1`, `matplotlib==3.6.3`, `pandas==2.1.4` (Python 3.12) |
+| `src/checks.py` | Verification suite — 166 automated checks, all passing (incl. LibreOffice recalc + a second pipeline run that must add 0 rows) |
+| `requirements.txt` | Pinned: `openpyxl==3.1.2`, `reportlab==5.0.1`, `matplotlib==3.8.4`, `pandas==2.1.4` (Python 3.12) |
 
 ## How it fits together
 
@@ -132,7 +132,7 @@ data/raw/daily/sales_2026-10-25.csv ... sales_2026-11-23.csv (30 files, 2,111 ro
 - **69.8 orders per day · PKR 1,285,784.65 revenue per day**
 - **Best day 2026-11-20: PKR 1,962,402.65 on 76 orders** · **worst
   day 2026-10-30: PKR 838,444.90 on 78 orders**
-- **14/14 data-quality tests passing** · **153 automated checks passing
+- **14/14 data-quality tests passing** · **166 automated checks passing
   (incl. a second pipeline run adding 0 rows)**
 
 ## Sales by channel (PKR)
@@ -160,7 +160,7 @@ so the owner stops guessing how much the chat channel is worth.
 | **TOTAL** | **2,094** | **4,848** | **PKR 38,573,539.50** | **100.00%** |
 
 Electronics is 65.04% of revenue on only 500 orders — one Smartphone
-X1 sale is worth about 14 grocery orders. Groceries bring the most
+X1 sale is worth about 27 grocery orders. Groceries bring the most
 orders (736) at the lowest ticket: the footfall category, not the
 money category. The dashboard keeps both facts in front of the owner
 at once, instead of letting the busiest shelf look like the most
@@ -199,10 +199,10 @@ a second full month of files is loaded.
 
 | Days | Days | Orders | Revenue | Orders/day |
 |---|---|---|---|---|
-| Weekend (Fri–Sun) | 9 | 693 | PKR 12,089,713.45 | 77.0 |
-| Weekday | 21 | 1,401 | PKR 26,483,826.05 | 66.7 |
+| Weekend (Fri–Sun) | 13 | 997 | PKR 17,252,753.50 | 76.7 |
+| Weekday | 17 | 1,097 | PKR 21,320,786.00 | 64.5 |
 
-Weekends run hotter — 77.0 orders a day against 66.7 on weekdays —
+Weekends run hotter — 76.7 orders a day against 64.5 on weekdays —
 which is why the daily-trend page shades weekends: the owner can
 see at a glance whether a quiet Monday is a problem or just a Monday.
 
@@ -245,6 +245,10 @@ python3 src/build_workbook.py  # outputs/pipeline_dashboard_SAMPLE.xlsx
 python3 src/build_report.py    # outputs/pipeline_report_SAMPLE.pdf (2 pages) + dq_report.md
 python3 src/checks.py          # verification suite — expect all passing
 ```
+
+`src/checks.py` recalculates the workbook in LibreOffice, so
+LibreOffice (`soffice` on PATH) needs to be installed for that last
+step — everything before it runs on Python + SQLite alone.
 
 Every morning after that, the client drops the new daily file into
 `data/raw/daily/` and runs `python3 src/run_pipeline.py` (no
