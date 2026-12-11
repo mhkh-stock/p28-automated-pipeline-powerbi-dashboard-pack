@@ -9,8 +9,10 @@ reconciliation.
 
 Usage:  python3 src/build_report.py
 """
+import html
 import json
 import sqlite3
+import sys
 from pathlib import Path
 
 from reportlab.lib import colors
@@ -73,7 +75,7 @@ def build_pdf(h):
     cell_h = ParagraphStyle("CellH", parent=cell, textColor=colors.white)
 
     def c(text, style=cell):
-        return Paragraph(text, style)
+        return Paragraph(html.escape(str(text)), style)
 
     def cr(text):
         return Paragraph(text, cell_r)
@@ -89,8 +91,9 @@ def build_pdf(h):
     story = []
     story.append(Paragraph("Automated Pipeline + Power BI Dashboard Pack", title))
     story.append(Paragraph(
-        "Your daily sales files, loaded themselves — SAMPLE delivery on "
-        "30 daily sales files, 25 Oct – 23 Nov 2026.", body))
+        f"Your daily sales files, loaded themselves — SAMPLE delivery on "
+        f"{h['days_loaded']} daily sales files, {h['date_min']} to "
+        f"{h['date_max']}.", body))
     story.append(Paragraph(
         "Client question: “Every morning my sales files land in a folder — "
         "can the dashboard just update itself?” This pack answers it: a "
@@ -105,7 +108,7 @@ def build_pdf(h):
         [ch("Measure"), ch("Value")],
         [c("Days loaded (daily files)"), cr(f"{h['days_loaded']} — {h['date_min']} to {h['date_max']}")],
         [c("Orders loaded"), cr(f"{h['orders']:,}")],
-        [c("Raw rows received"), cr(f"{h['raw_rows']:,} (17 quarantined)")],
+        [c("Raw rows received"), cr(f"{h['raw_rows']:,} ({h['quarantined']} quarantined)")],
         [c("Revenue"), cr(money(h["revenue_pkr"]))],
         [c("Units sold"), cr(f"{h['units']:,}")],
         [c("Average order value"), cr(money(h["aov_pkr"]))],
@@ -124,13 +127,17 @@ def build_pdf(h):
         rows.append([c(chn["channel"]), cr(f"{chn['orders']:,}"),
                      cr(money(chn["revenue"])), cr(f"{chn['share']:.2f}%")])
     story.append(table(rows, [44 * mm, 30 * mm, 60 * mm, 44 * mm]))
+    others = h["sales_by_channel"][1:]
+    others_text = "; ".join(
+        f"{html.escape(o['channel'])} {o['share']:.2f}% "
+        f"({o['orders']:,} orders)" for o in others) or "no other channel"
     story.append(Paragraph(
-        f"In-store is still the shop: {h['top_channel']['orders']:,} orders "
-        f"and {h['top_channel']['share']:.2f}% of revenue. But Online is "
-        f"already a third of the money ({h['sales_by_channel'][1]['share']:.2f}%) "
-        f"and WhatsApp orders ({h['sales_by_channel'][2]['orders']:,}) are "
-        "real sales, not enquiries — the dashboard now counts them, so the "
-        "owner stops guessing how much the chat channel is worth.", body))
+        f"{html.escape(h['top_channel']['channel'])} is still the shop: "
+        f"{h['top_channel']['orders']:,} orders and "
+        f"{h['top_channel']['share']:.2f}% of revenue. The rest is real "
+        f"sales too, not enquiries — {others_text} — and the dashboard "
+        "now counts every channel, so the owner stops guessing what "
+        "each one is worth.", body))
 
     story.append(Paragraph("Sales by category", h1))
     rows = [[ch("Category"), ch("Orders"), ch("Units"), ch("Revenue"), ch("Share")]]
@@ -139,24 +146,28 @@ def build_pdf(h):
                      cr(f"{cat['units']:,}"), cr(money(cat["revenue"])),
                      cr(f"{cat['share']:.2f}%")])
     story.append(table(rows, [36 * mm, 24 * mm, 24 * mm, 56 * mm, 38 * mm]))
-    # One Smartphone X1 order vs one grocery order, both from the
-    # warehouse — computed, never typed (the old hardcoded "14" was
-    # wrong: the real ratio is ~27).
-    _x1_aov = h["top_product"]["revenue"] / h["top_product"]["orders"]
-    _groc = next(c for c in h["sales_by_category"]
-                 if c["category"] == "Groceries")
-    _groc_aov = _groc["revenue"] / _groc["orders"]
-    _x1_vs_grocery = round(_x1_aov / _groc_aov)
+    # One top-product order vs one order in the busiest category, both
+    # from the warehouse — computed, never typed (the old hardcoded
+    # "14" was wrong: the real ratio is ~27).
+    _top_aov = h["top_product"]["revenue"] / h["top_product"]["orders"]
+    _busy = max(h["sales_by_category"], key=lambda c: c["orders"])
+    _busy_aov = _busy["revenue"] / _busy["orders"]
+    _ratio = round(_top_aov / _busy_aov)
+    _lowest = min(h["sales_by_category"],
+                  key=lambda c: c["revenue"] / c["orders"])
     story.append(Paragraph(
-        f"Electronics is {h['top_category']['share']:.2f}% of revenue on "
-        f"only {h['top_category']['orders']:,} orders — one Smartphone X1 "
-        f"sale is worth about {_x1_vs_grocery} grocery orders. "
-        f"Groceries bring the most "
-        f"orders ({h['sales_by_category'][2]['orders']:,}) at the lowest "
-        "ticket: the footfall category, not the money category. The "
-        "dashboard keeps both facts in front of the owner at once, instead "
-        "of letting the busiest shelf look like the most profitable one.",
-        body))
+        f"{html.escape(h['top_category']['category'])} is "
+        f"{h['top_category']['share']:.2f}% of revenue on only "
+        f"{h['top_category']['orders']:,} orders — one "
+        f"{html.escape(h['top_product']['product_name'])} sale is worth "
+        f"about {_ratio} {html.escape(_busy['category'])} orders. "
+        f"{html.escape(_busy['category'])} bring the most orders "
+        f"({_busy['orders']:,})"
+        + (f" at the lowest ticket" if _lowest is _busy else "")
+        + ": the footfall category, not the money category. The "
+        "dashboard keeps both facts in front of the owner at once, "
+        "instead of letting the busiest shelf look like the most "
+        "profitable one.", body))
 
     story.append(Paragraph("Top products", h1))
     rows = [[ch("Product"), ch("Category"), ch("Orders"), ch("Revenue")]]
@@ -165,65 +176,67 @@ def build_pdf(h):
                      cr(f"{p['orders']:,}"), cr(money(p["revenue"]))])
     story.append(table(rows, [58 * mm, 34 * mm, 30 * mm, 56 * mm]))
     story.append(Paragraph(
-        f"The top product alone — {h['top_product']['product_name']} — is "
+        f"The top product alone — {html.escape(h['top_product']['product_name'])} — is "
         f"{money0(h['top_product']['revenue'])} on {h['top_product']['orders']} "
-        "orders. The top 10 products together are "
-        f"{h['top10_share']:.2f}% of the month's "
+        f"orders. The top {len(h['top_products'])} products together are "
+        f"{h['top10_share']:.2f}% of the period's "
         "revenue, which is why the dashboard's top-products page exists: "
-        "stock the top 10 first, and a stock-out there costs more than "
+        f"stock the top {len(h['top_products'])} first, and a stock-out there costs more than "
         "anywhere else in the shop.", body))
 
     story.append(Paragraph("What the pipeline caught", h1))
     q = {r["reason"]: r["rows"] for r in h["quarantine_by_reason"]}
+    q_text = ", ".join(f"{v} {k.replace('_', ' ')}" for k, v in q.items()) \
+        or "nothing"
     story.append(Paragraph(
         f"Of {h['raw_rows']:,} raw rows, {h['quarantined']} were quarantined "
-        "and never reached the dashboard: "
-        f"{q.get('duplicate_order_id', 0)} duplicate order ids, "
-        f"{q.get('invalid_quantity', 0)} invalid quantities, "
-        f"{q.get('missing_or_invalid_price', 0)} missing prices and "
-        f"{q.get('invalid_date', 0)} impossible dates. Without the "
-        "quarantine, the duplicates alone would have double-counted real "
-        "orders. Every quarantined row sits in quarantine_orders with its "
-        "reason, so the shop can fix the till export instead of arguing "
-        "about the dashboard.", body))
+        f"and never reached the dashboard: {q_text}. Without the "
+        "quarantine, any duplicates among them would have double-counted "
+        "real orders. Every quarantined row sits in quarantine_orders "
+        "with its reason, so the shop can fix the till export instead of "
+        "arguing about the dashboard.", body))
 
     story.append(Paragraph("Three recommendations", h1))
     for i, rec in enumerate([
-        "<b>Protect the top 10.</b> The top products carry most of the "
-        "month's revenue and the top one is a phone worth "
+        f"<b>Protect the top {len(h['top_products'])}.</b> The top "
+        "products carry most of the period's revenue and the top one "
+        f"({html.escape(h['top_product']['product_name'])}) is worth "
         f"{money0(h['top_product']['revenue'])} — set a stock alert on "
         "those ten before anything else, and check them first every morning.",
-        "<b>Grow Online and WhatsApp on purpose.</b> They are already "
-        f"{100 - h['top_channel']['share']:.2f}% of revenue combined. "
-        "Give them the same morning check the till gets — the pipeline "
-        "already loads their files, so the dashboard will show whether a "
-        "promotion there actually moved sales.",
-        "<b>Fix the till export, not the dashboard.</b> 17 dirty rows in "
-        "30 days is a small leak, and the quarantine catches it — but "
-        "every one of them is a till-export problem (duplicates, missing "
-        "prices, impossible dates). Fix the export and the quarantine "
-        "empties itself.",
+        "<b>Grow the other channels on purpose.</b> "
+        + (", ".join(html.escape(o["channel"]) for o in others)
+           or "The other channels")
+        + f" are already {100 - h['top_channel']['share']:.2f}% of "
+        "revenue combined. Give them the same morning check the till "
+        "gets — the pipeline already loads their files, so the dashboard "
+        "will show whether a promotion there actually moved sales.",
+        f"<b>Fix the till export, not the dashboard.</b> "
+        f"{h['quarantined']} dirty rows in {h['days_loaded']} days is a "
+        "small leak, and the quarantine catches it — but every one of "
+        "them is a till-export problem. Fix the export and the "
+        "quarantine empties itself.",
     ], start=1):
         story.append(Paragraph(f"{i}. {rec}", body))
 
     story.append(Paragraph("Method and limits", h1))
     story.append(Paragraph(
-        "Thirty daily CSVs (sales_YYYY-MM-DD.csv), 25 Oct – 23 Nov 2026. "
-        "Each morning the pipeline loads only files it has not seen before "
-        "(SHA-256 in the control table — a re-run adds 0 rows), validates "
-        "every row in SQL (first occurrence of each order id, real date in "
-        "the window, quantity > 0, price > 0, discount 0–100, known "
-        "category and channel), recomputes line totals, and rebuilds the "
-        "gold star schema (fact_orders + dim_date/dim_product/dim_channel/"
-        "dim_customer) and five marts. 14 data-quality tests, all passing — "
-        "see outputs/dq_report.md. The Power BI model reads the marts; the "
-        ".pbix is built on Windows from powerbi/build_guide.md (model, 12 "
-        "DAX measures, 4 page previews included). Limits: this is SAMPLE "
-        "data — synthetic orders for a sample retailer, not a real shop's "
-        "sales. The 30-day window has no year-ago comparison in the data; "
-        "the prior-period DAX measure activates once a second month of "
-        "files is loaded. Full method and reproduction steps are in the "
-        "repo README.", small))
+        f"{h['days_loaded']} daily CSVs (sales_YYYY-MM-DD.csv), "
+        f"{h['date_min']} to {h['date_max']}. Each morning the pipeline "
+        "loads only files it has not seen before (SHA-256 in the control "
+        "table — a re-run adds 0 rows), validates every row in SQL "
+        "(first occurrence of each order id, a real calendar date, "
+        "quantity > 0, price > 0, discount 0–100, category and channel "
+        "present — new categories and channels load), recomputes line "
+        "totals, and rebuilds the gold star schema (fact_orders + "
+        "dim_date/dim_product/dim_channel/dim_customer) and five marts. "
+        "14 data-quality tests — see outputs/dq_report.md. The Power BI "
+        "model reads the marts; the .pbix is built on Windows from "
+        "powerbi/build_guide.md (model, 12 DAX measures, 4 page previews "
+        "included). Limits: this is SAMPLE data — synthetic orders for a "
+        "sample retailer, not a real shop's sales. The window has no "
+        "year-ago comparison in the data; the prior-period DAX measure "
+        "activates once a second month of files is loaded. Full method "
+        "and reproduction steps are in the repo README.", small))
     story.append(Paragraph(
         "SAMPLE delivery: the shop, the orders and the recommendations are "
         "the sample framing, not a real business. The method — daily files "
@@ -246,15 +259,18 @@ def build_dq(h):
     lines += ["",
               "## What the tests cover",
               "",
-              "- **Reconciliation (t01, t10, t14):** bronze (2,111) = silver "
-              "(2,094) + quarantine (17); fact totals reconcile to silver; "
-              "all four marts reconcile to the fact table.",
+              f"- **Reconciliation (t01, t10, t14):** bronze "
+              f"({h['raw_rows']:,}) = silver ({h['orders']:,}) + quarantine "
+              f"({h['quarantined']}); fact totals reconcile to silver; the "
+              "four aggregating marts reconcile to the fact table "
+              "(mart_top_products is a top-10 slice).",
               "- **Silver guards (t02–t08):** one row per order id, no NULL "
               "keys, quantity > 0, price > 0, discount 0–100, line totals "
-              "recomputed to the paisa, dates real and inside the 30-day window.",
+              "recomputed to the paisa, dates real calendar dates.",
               "- **Gold (t09, t11–t13):** fact grain is one row per order, "
-              "every fact key exists in its dimension, dim_date covers "
-              "exactly the 30 days, and no file hash was ever loaded twice "
+              "every fact key exists in its dimension, dim_date is a "
+              "contiguous calendar over the loaded dates, and no file "
+              "hash was ever loaded twice "
               "(the idempotency control).",
               "",
               "## Reconciliation",
@@ -263,10 +279,10 @@ def build_dq(h):
               f"silver: {h['orders']:,} → fact: {h['orders']:,}. "
               f"{h['quarantined']} rows quarantined, nothing else dropped.",
               f"- Revenue: {money(h['revenue_pkr'])} in silver, fact and "
-              "all four marts — the same number four ways.",
+              "the four aggregating marts — the same number every way.",
               "- Quarantine by reason: "
               + ", ".join(f"{k} {v}" for k, v in q.items()) + ".",
-              f"- Load log: {h['days_loaded']} files, one per day "
+              f"- Load log: {h['days_loaded']} files, "
               f"{h['date_min']} to {h['date_max']}, each loaded exactly once.",
               "",
               "## Checks beyond the SQL tests",
@@ -283,12 +299,30 @@ def build_dq(h):
 
 
 def main():
-    conn = sqlite3.connect(DB)
-    h = compute_headlines(conn)
-    conn.close()
+    if not DB.exists():
+        print(f"FAIL: warehouse not found: {DB} — run "
+              "python3 src/run_pipeline.py --rebuild first", file=sys.stderr)
+        return 1
+    if not TEST_RESULTS.exists():
+        print(f"FAIL: test results not found: {TEST_RESULTS} — run "
+              "python3 src/run_tests.py first", file=sys.stderr)
+        return 1
+    conn = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    try:
+        h = compute_headlines(conn)
+    except sqlite3.Error as e:
+        print(f"FAIL: cannot read warehouse {DB} ({e}) — run "
+              "python3 src/run_pipeline.py --rebuild first", file=sys.stderr)
+        return 1
+    finally:
+        conn.close()
+    if not h["orders"]:
+        print("FAIL: warehouse has no loaded orders", file=sys.stderr)
+        return 1
     build_pdf(h)
     build_dq(h)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

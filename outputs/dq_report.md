@@ -21,16 +21,16 @@
 
 ## What the tests cover
 
-- **Reconciliation (t01, t10, t14):** bronze (2,111) = silver (2,094) + quarantine (17); fact totals reconcile to silver; all four marts reconcile to the fact table.
-- **Silver guards (t02–t08):** one row per order id, no NULL keys, quantity > 0, price > 0, discount 0–100, line totals recomputed to the paisa, dates real and inside the 30-day window.
-- **Gold (t09, t11–t13):** fact grain is one row per order, every fact key exists in its dimension, dim_date covers exactly the 30 days, and no file hash was ever loaded twice (the idempotency control).
+- **Reconciliation (t01, t10, t14):** bronze (2,111) = silver (2,094) + quarantine (17); fact totals reconcile to silver; the four aggregating marts reconcile to the fact table (mart_top_products is a top-10 slice).
+- **Silver guards (t02–t08):** one row per order id, no NULL keys, quantity > 0, price > 0, discount 0–100, line totals recomputed to the paisa, dates real calendar dates.
+- **Gold (t09, t11–t13):** fact grain is one row per order, every fact key exists in its dimension, dim_date is a contiguous calendar over the loaded dates, and no file hash was ever loaded twice (the idempotency control).
 
 ## Reconciliation
 
 - Raw rows: 2,111 → bronze: 2,111 → silver: 2,094 → fact: 2,094. 17 rows quarantined, nothing else dropped.
-- Revenue: PKR 38,573,539.50 in silver, fact and all four marts — the same number four ways.
+- Revenue: PKR 38,573,539.50 in silver, fact and the four aggregating marts — the same number every way.
 - Quarantine by reason: invalid_quantity 6, duplicate_order_id 6, missing_or_invalid_price 3, invalid_date 2.
-- Load log: 30 files, one per day 2026-10-25 to 2026-11-23, each loaded exactly once.
+- Load log: 30 files, 2026-10-25 to 2026-11-23, each loaded exactly once.
 
 ## Checks beyond the SQL tests
 

@@ -10,6 +10,7 @@ screenshots. Regenerate any time with: python3 src/build_previews.py
 4. daily_trend.png — daily orders + revenue, weekend shaded (page 4).
 """
 import sqlite3
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -27,6 +28,12 @@ ORANGE = "#D97A2B"
 GREEN = "#2E7D5B"
 GREY = "#6B7280"
 CHAN_COLOURS = {"In-store": "#2E5A88", "Online": "#D97A2B", "WhatsApp": "#2E7D5B"}
+PALETTE = ["#2E5A88", "#D97A2B", "#2E7D5B", "#7C3AED", "#B91C1C",
+           "#0E7490", "#A16207", "#374151"]
+
+
+def millions(x, _pos=None):
+    return f"{x / 1e6:,.1f}m"
 
 
 def moving_avg(vals, n=7):
@@ -48,7 +55,8 @@ def chart_overview(conn):
     ax.bar(dates, rev, color=LIGHT, label="Daily revenue (PKR)")
     ax.plot(dates, ma, color=BLUE, linewidth=2, label="7-day moving average")
     ax.set_ylabel("Revenue (PKR)")
-    ax.set_title("Overview — daily revenue, 30 days (SAMPLE)")
+    ax.yaxis.set_major_formatter(millions)
+    ax.set_title(f"Overview — daily revenue, {len(rows)} days (SAMPLE)")
     ax.legend(frameon=False, fontsize=9)
     ax.spines[["top", "right"]].set_visible(False)
     ax.tick_params(axis="x", labelsize=7)
@@ -65,10 +73,14 @@ def chart_channel(conn):
         "ORDER BY revenue_pkr DESC").fetchall()
     labels = [f"{r[0]} — {r[2]:.1f}%" for r in rows]
     vals = [r[1] for r in rows]
-    colours = [CHAN_COLOURS[r[0]] for r in rows]
+    colours = [CHAN_COLOURS.get(r[0], PALETTE[i % len(PALETTE)])
+               for i, r in enumerate(rows)]
     fig, ax = plt.subplots(figsize=(7, 4.5))
+    # autopct receives the percentage, so label it as one; the share
+    # is already in the outer label, the wedge shows revenue in PKR m.
     wedges, _, autotexts = ax.pie(
-        vals, labels=labels, colors=colours, autopct="PKR %1.0f",
+        vals, labels=labels, colors=colours,
+        autopct=lambda pct: f"PKR {pct / 100 * sum(vals) / 1e6:,.1f}m",
         pctdistance=0.8, startangle=90, counterclock=False,
         wedgeprops=dict(width=0.45, edgecolor="white"))
     for t in autotexts:
@@ -91,7 +103,9 @@ def chart_top_products(conn):
     for i, v in enumerate(rev):
         ax.text(v + max(rev) * 0.01, i, f"PKR {v:,.0f}", va="center", fontsize=9)
     ax.set_xlabel("Revenue (PKR)")
-    ax.set_title("Top 10 products by revenue (SAMPLE)")
+    ax.xaxis.set_major_formatter(millions)
+    ax.set_xlim(0, max(rev) * 1.22 if rev else 1)
+    ax.set_title(f"Top {len(rows)} products by revenue (SAMPLE)")
     ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
     fig.savefig(OUT / "top_products.png", dpi=150)
@@ -113,6 +127,7 @@ def chart_daily_trend(conn):
     ax1.set_title("Daily trend — orders and revenue, weekends shaded (SAMPLE)")
     ax2.plot(dates, rev, color=ORANGE, marker="o", markersize=3, linewidth=1.5)
     ax2.set_ylabel("Revenue (PKR)")
+    ax2.yaxis.set_major_formatter(millions)
     for ax in (ax1, ax2):
         for i, r in enumerate(rows):
             if r[3]:
@@ -173,15 +188,29 @@ def chart_star_schema():
 
 
 def main():
+    if not DB.exists():
+        print(f"FAIL: warehouse not found: {DB} — run "
+              "python3 src/run_pipeline.py --rebuild first", file=sys.stderr)
+        return 1
     OUT.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB)
-    chart_overview(conn)
-    chart_channel(conn)
-    chart_top_products(conn)
-    chart_daily_trend(conn)
-    conn.close()
+    conn = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    try:
+        if not conn.execute("SELECT COUNT(*) FROM fact_orders").fetchone()[0]:
+            print("FAIL: warehouse has no loaded orders", file=sys.stderr)
+            return 1
+        chart_overview(conn)
+        chart_channel(conn)
+        chart_top_products(conn)
+        chart_daily_trend(conn)
+    except sqlite3.Error as e:
+        print(f"FAIL: cannot read warehouse {DB} ({e}) — run "
+              "python3 src/run_pipeline.py --rebuild first", file=sys.stderr)
+        return 1
+    finally:
+        conn.close()
     chart_star_schema()
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

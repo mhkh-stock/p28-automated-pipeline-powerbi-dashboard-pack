@@ -12,7 +12,7 @@ route). All money is PKR. SAMPLE data: 30 days, 25 Oct – 23 Nov
 | Table | Source file | Rows | Grain |
 |---|---|---|---|
 | `fact_orders` | `data/processed/fact_orders.csv` | 2,094 | One row per order |
-| `dim_date` | built from `mart_sales_by_day.csv` dates | 30 | One row per day |
+| `dim_date` | exported from the warehouse (calendar-complete) | 30 | One row per calendar day, zero-order days included |
 | `dim_product` | `outputs/mart_top_products.csv` + fact | 24 | One row per product |
 | `dim_channel` | `outputs/mart_sales_by_channel.csv` | 3 | One row per channel |
 | `dim_customer` | built from `fact_orders.csv` | 240 | One row per customer |
@@ -20,6 +20,7 @@ route). All money is PKR. SAMPLE data: 30 days, 25 Oct – 23 Nov
 | `mart_sales_by_channel` | `outputs/mart_sales_by_channel.csv` | 3 | One row per channel |
 | `mart_sales_by_category` | `outputs/mart_sales_by_category.csv` | 4 | One row per category |
 | `mart_top_products` | `outputs/mart_top_products.csv` | 10 | Top 10 products by revenue |
+| `mart_sales_by_month` | `outputs/mart_sales_by_month.csv` | 2 | One row per month (pre-aggregated) |
 
 `dim_date`, `dim_product` and `dim_customer` are exported from the
 warehouse with the build script below — they are not separate CSVs

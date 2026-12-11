@@ -42,52 +42,61 @@ def close(a, b, tol=0.01):
     return abs(a - b) <= tol
 
 
-VALID_CATS = {"Electronics", "Groceries", "Clothing", "Home & Kitchen"}
-VALID_CHAN = {"In-store", "Online", "WhatsApp"}
+NUMBER = re.compile(r"^(\d+(\.\d+)?|\.\d+)$")
 
 
 def valid_row(r, seen_ids):
     """The same validity rules as sql/silver_orders.sql, re-implemented
-    in Python so a SQL slip shows up as a mismatch."""
-    if not r["order_id"].strip():
+    in Python so a SQL slip shows up as a mismatch. Any real date and
+    any non-empty category/channel are valid: tomorrow's file and a
+    client's new channel must load."""
+    if not (r["order_id"] or "").strip():
         return "missing_key"
-    if r["order_id"] in seen_ids:
+    if r["order_id"].strip() in seen_ids:
         return "duplicate_order_id"
     try:
-        d = date.fromisoformat(r["order_date"])
-    except ValueError:
-        return "invalid_date"
-    if not (date(2026, 10, 25) <= d <= date(2026, 11, 23)):
-        return "invalid_date"
-    try:
-        qty = int(r["quantity"])
-        if str(qty) != r["quantity"].strip():
-            raise ValueError
-    except ValueError:
-        return "invalid_quantity"
-    if qty <= 0:
-        return "invalid_quantity"
-    try:
-        price = float(r["unit_price_pkr"])
+        date.fromisoformat(r["order_date"])
     except (ValueError, TypeError):
+        return "invalid_date"
+    if r["order_date"] != date.fromisoformat(r["order_date"]).isoformat():
+        return "invalid_date"
+    qty_text = (r["quantity"] or "").strip()
+    if not qty_text.isdigit() or int(qty_text) <= 0:
+        return "invalid_quantity"
+    price_text = (r["unit_price_pkr"] or "").strip()
+    if not NUMBER.match(price_text) or float(price_text) <= 0:
         return "missing_or_invalid_price"
-    if price <= 0:
-        return "missing_or_invalid_price"
-    try:
-        disc = float(r["discount_pct"])
-    except (ValueError, TypeError):
+    disc_text = (r["discount_pct"] or "").strip()
+    if not NUMBER.match(disc_text) or not (0 <= float(disc_text) <= 100):
         return "invalid_discount"
-    if not (0 <= disc <= 100):
-        return "invalid_discount"
-    if not r["customer_id"].strip() or not r["product_id"].strip() \
-            or not r["product_name"].strip():
+    if not (r["customer_id"] or "").strip() \
+            or not (r["product_id"] or "").strip() \
+            or not (r["product_name"] or "").strip():
         return "missing_key"
-    if r["category"] not in VALID_CATS or r["channel"] not in VALID_CHAN:
-        return "unknown_category_or_channel"
+    if not (r["category"] or "").strip() or not (r["channel"] or "").strip():
+        return "missing_category_or_channel"
     return None
 
-
 def main():
+    # ---- 0. Preflight: missing inputs are clean FAILs, not tracebacks ----
+    required = [DB, XLSX, PDF, OUT / "analysis.json",
+                OUT / "test_results.json", ROOT / "README.md",
+                ROOT / "powerbi" / "dax_measures.md",
+                ROOT / "powerbi" / "model.md",
+                ROOT / "powerbi" / "build_guide.md"]
+    missing = [str(p.relative_to(ROOT)) for p in required if not p.exists()]
+    if not RAW_DIR.is_dir() or not list(RAW_DIR.glob("sales_*.csv")):
+        missing.append("data/raw/daily/sales_*.csv")
+    for tool in ["soffice", "pdfinfo", "pdftotext"]:
+        if not shutil.which(tool):
+            missing.append(f"{tool} (on PATH)")
+    if missing:
+        for m in missing:
+            check(f"preflight: {m} present", False,
+                  "run the reproduce steps in README.md first")
+        print(f"\n0/{len(missing)} checks passing "
+              "(preflight failed — nothing else run)")
+        return 1
     # ---- 1. Independent recompute from the raw daily CSVs ----
     files = sorted(RAW_DIR.glob("sales_*.csv"))
     check("raw: 30 daily files", len(files) == 30, f"got {len(files)}")
@@ -99,16 +108,20 @@ def main():
     clean, quar = [], {}
     for r in raw_rows:
         reason = valid_row(r, seen)
+        # First occurrence wins in SQL even if that row is itself
+        # quarantined, so every id is seen after its first row.
+        if (r["order_id"] or "").strip():
+            seen.add(r["order_id"].strip())
         if reason:
             quar[reason] = quar.get(reason, 0) + 1
         else:
-            seen.add(r["order_id"])
             qty = int(r["quantity"])
             price = float(r["unit_price_pkr"])
             disc = float(r["discount_pct"])
             clean.append({
                 "order_id": r["order_id"], "date": r["order_date"],
                 "customer": r["customer_id"], "product": r["product_name"],
+                "product_id": r["product_id"],
                 "category": r["category"], "channel": r["channel"],
                 "qty": qty,
                 "total": round(qty * price * (1 - disc / 100), 2),
@@ -120,7 +133,7 @@ def main():
         "revenue": round(sum(c["total"] for c in clean), 2),
         "units": sum(c["qty"] for c in clean),
         "customers": len({c["customer"] for c in clean}),
-        "products": len({c["product"] for c in clean}),
+        "products": len({c["product_id"] for c in clean}),
     }
     exp["aov"] = round(exp["revenue"] / exp["orders"], 2)
     exp["orders_per_day"] = round(exp["orders"] / 30, 2)
@@ -289,8 +302,8 @@ def main():
     check("workbook: Orders has 2,094 orders + header",
           od.max_row == 2095, str(od.max_row))
     check("workbook: Orders line-total sum matches revenue",
-          close(sum(c.value for c in od["J"][1:]), exp["revenue"]),
-          f"{sum(c.value for c in od['J'][1:]):,.2f}")
+          close(sum(c.value for c in od["K"][1:]), exp["revenue"]),
+          f"{sum(c.value for c in od['K'][1:]):,.2f}")
     sm = wb["Sales summary"]
     expected_summary = {
         "B3": 2094, "B4": 38573539.50, "B5": 18420.98, "B6": 4848,
@@ -370,7 +383,7 @@ def main():
     check("powerbi: 12 DAX measures", len(measures) == 12, f"got {len(measures)}")
     for name in ["Total Revenue", "Total Orders", "Average Order Value",
                  "Revenue Prior Period", "Revenue Growth vs Prior Period %",
-                 "Top Category Revenue", "In-store Share %"]:
+                 "Top Category Revenue", "Channel Share %"]:
         check(f"powerbi: DAX measure present — {name}", name in dax)
     model = (ROOT / "powerbi" / "model.md").read_text()
     check("powerbi: model.md has the star-schema diagram",
@@ -408,6 +421,40 @@ def main():
     for pkg in ["openpyxl==", "reportlab==", "matplotlib==", "pandas=="]:
         check(f"requirements pins {pkg}", pkg in req)
 
+    # ---- 10b. Round-2 regressions: nothing sample-shaped is hardcoded ----
+    silver_sql = (ROOT / "sql" / "silver_orders.sql").read_text()
+    check("regression: silver has no fixed date window",
+          "2026-10-25" not in silver_sql and "2026-11-23" not in silver_sql)
+    check("regression: silver accepts new categories/channels",
+          "unknown_category_or_channel" not in silver_sql
+          and "'In-store', 'Online', 'WhatsApp'" not in silver_sql)
+    gold_sql = (ROOT / "sql" / "gold_dimensions.sql").read_text()
+    check("regression: dim_date is a recursive calendar, all 12 months",
+          "RECURSIVE" in gold_sql and "'December'" in gold_sql
+          and "'January'" in gold_sql)
+    t08 = (ROOT / "sql" / "tests" /
+           "t08_silver_dates_valid_and_in_range.sql").read_text()
+    t12 = (ROOT / "sql" / "tests" /
+           "t12_dim_date_coverage_30_days.sql").read_text()
+    check("regression: t08/t12 carry no sample window",
+          "2026-10-25" not in t08 and "2026-10-25" not in t12
+          and "<> 30" not in t12)
+    wb_src_text = (ROOT / "src" / "build_workbook.py").read_text()
+    check("regression: workbook builder hardcodes no sample rows/groups",
+          "D22:D51" not in wb_src_text and "A22:A51" not in wb_src_text
+          and 'SUMIF({CHAN},"In-store"' not in wb_src_text
+          and "2,094 orders" not in wb_src_text)
+    prev_text = (ROOT / "src" / "build_previews.py").read_text()
+    check("regression: donut wedges are not labelled PKR <percent>",
+          'autopct="PKR %' not in prev_text)
+    report_text = (ROOT / "src" / "build_report.py").read_text()
+    check("regression: report prose follows the data, no fixed indexes",
+          "sales_by_channel[2]" not in report_text
+          and "sales_by_category[2]" not in report_text
+          and "17 quarantined" not in report_text)
+    check("regression: DAX per-day measures use the calendar dim_date",
+          "COUNTROWS(dim_date)" in dax)
+
     # ---- 11. README numbers match the verified outputs ----
     readme = (ROOT / "README.md").read_text()
     for needle in ["2,094", "30 daily", "PKR 38,573,539.50", "18,420.98",
@@ -421,8 +468,8 @@ def main():
     passed = sum(1 for _, ok, _ in RESULTS if ok)
     total = len(RESULTS)
     print(f"\n{passed}/{total} checks passing")
-    sys.exit(0 if passed == total else 1)
+    return 0 if passed == total else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -13,9 +13,11 @@ Total Units = SUM(fact_orders[quantity])
 
 Average Order Value = DIVIDE([Total Revenue], [Total Orders])
 
-Orders Per Day = DIVIDE([Total Orders], DISTINCTCOUNT(fact_orders[order_date]))
+// Per calendar day in dim_date (zero-order days included), not per
+// day that happened to have orders.
+Orders Per Day = DIVIDE([Total Orders], COUNTROWS(dim_date))
 
-Revenue Per Day = DIVIDE([Total Revenue], DISTINCTCOUNT(fact_orders[order_date]))
+Revenue Per Day = DIVIDE([Total Revenue], COUNTROWS(dim_date))
 
 // ---- Trend: vs the prior 30-day period ----
 // dim_date ships a real date column (order_date, Date type on import),
@@ -44,12 +46,16 @@ Top Product Revenue =
         [Total Revenue]
     )
 
-In-store Share % =
+// Share of the channel in the current filter context — correct on
+// every row of a by-channel table, whatever the channels are called.
+Channel Share % =
     DIVIDE(
-        CALCULATE([Total Revenue], dim_channel[channel] = "In-store"),
-        [Total Revenue]
+        [Total Revenue],
+        CALCULATE([Total Revenue], ALL(dim_channel[channel]))
     )
 
+// SAMPLE channel names: on a client's data, edit the two literals
+// below to their non-store channels (or delete the measure).
 Online + WhatsApp Share % =
     DIVIDE(
         CALCULATE([Total Revenue],

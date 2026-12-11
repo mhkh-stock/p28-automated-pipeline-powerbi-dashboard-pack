@@ -8,6 +8,7 @@ here shows up as a mismatch.
 """
 import json
 import sqlite3
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,22 +43,27 @@ def compute_headlines(conn):
         "SELECT MIN(order_date) FROM fact_orders").fetchone()[0]
     h["date_max"] = conn.execute(
         "SELECT MAX(order_date) FROM fact_orders").fetchone()[0]
+    _row = conn.execute("SELECT * FROM mart_sales_by_day "
+                        "ORDER BY revenue_pkr DESC LIMIT 1").fetchone()
     h["best_day"] = dict(zip(["order_date", "orders", "units", "revenue", "aov"],
-        conn.execute("SELECT * FROM mart_sales_by_day "
-                     "ORDER BY revenue_pkr DESC LIMIT 1").fetchone()))
+                             _row)) if _row else None
+    _row = conn.execute("SELECT * FROM mart_sales_by_day "
+                        "ORDER BY revenue_pkr ASC LIMIT 1").fetchone()
     h["worst_day"] = dict(zip(["order_date", "orders", "units", "revenue", "aov"],
-        conn.execute("SELECT * FROM mart_sales_by_day "
-                     "ORDER BY revenue_pkr ASC LIMIT 1").fetchone()))
+                              _row)) if _row else None
+    _row = conn.execute("SELECT * FROM mart_sales_by_category "
+                        "ORDER BY revenue_pkr DESC LIMIT 1").fetchone()
     h["top_category"] = dict(zip(["category", "orders", "units", "revenue", "share"],
-        conn.execute("SELECT * FROM mart_sales_by_category "
-                     "ORDER BY revenue_pkr DESC LIMIT 1").fetchone()))
+                                 _row)) if _row else None
+    _row = conn.execute("SELECT * FROM mart_sales_by_channel "
+                        "ORDER BY revenue_pkr DESC LIMIT 1").fetchone()
     h["top_channel"] = dict(zip(["channel", "orders", "revenue", "share"],
-        conn.execute("SELECT * FROM mart_sales_by_channel "
-                     "ORDER BY revenue_pkr DESC LIMIT 1").fetchone()))
+                                _row)) if _row else None
+    _row = conn.execute("SELECT * FROM mart_top_products "
+                        "ORDER BY revenue_pkr DESC LIMIT 1").fetchone()
     h["top_product"] = dict(zip(["product_id", "product_name", "category",
                                  "orders", "units", "revenue"],
-        conn.execute("SELECT * FROM mart_top_products "
-                     "ORDER BY revenue_pkr DESC LIMIT 1").fetchone()))
+                                _row)) if _row else None
     h["sales_by_day"] = [
         dict(zip(["order_date", "orders", "units", "revenue", "aov"], r))
         for r in conn.execute("SELECT * FROM mart_sales_by_day ORDER BY order_date")]
@@ -88,23 +94,39 @@ def compute_headlines(conn):
         {"day_type": "Weekend" if r[0] else "Weekday", "days": r[1],
          "orders": r[2], "revenue": round(r[3], 2)}
         for r in conn.execute(
-            "SELECT d.is_weekend, COUNT(*), SUM(f.orders), SUM(f.revenue_pkr) "
-            "FROM mart_sales_by_day f JOIN dim_date d USING (order_date) "
+            "SELECT d.is_weekend, COUNT(*), "
+            "COALESCE(SUM(f.orders), 0), COALESCE(SUM(f.revenue_pkr), 0) "
+            "FROM dim_date d LEFT JOIN mart_sales_by_day f USING (order_date) "
             "GROUP BY d.is_weekend ORDER BY d.is_weekend DESC")]
     return h
 
 
 def main():
-    conn = sqlite3.connect(DB)
-    h = compute_headlines(conn)
-    conn.close()
+    if not DB.exists():
+        print(f"FAIL: warehouse not found: {DB} — run "
+              "python3 src/run_pipeline.py --rebuild first", file=sys.stderr)
+        return 1
+    conn = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    try:
+        h = compute_headlines(conn)
+    except sqlite3.Error as e:
+        print(f"FAIL: cannot read warehouse {DB} ({e}) — run "
+              "python3 src/run_pipeline.py --rebuild first", file=sys.stderr)
+        return 1
+    finally:
+        conn.close()
+    if not h["orders"]:
+        print("FAIL: warehouse has no loaded orders — check the daily "
+              "files and quarantine_orders", file=sys.stderr)
+        return 1
     out = ROOT / "outputs" / "analysis.json"
     out.write_text(json.dumps(h, indent=2), encoding="utf-8")
     print(f"wrote {out}")
     for k in ["orders", "days_loaded", "raw_rows", "quarantined",
               "revenue_pkr", "aov_pkr", "customers", "products"]:
         print(f"  {k}: {h[k]}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

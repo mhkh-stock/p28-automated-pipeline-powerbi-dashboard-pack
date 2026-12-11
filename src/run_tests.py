@@ -17,7 +17,14 @@ OUT = ROOT / "outputs" / "test_results.json"
 
 
 def main():
-    conn = sqlite3.connect(DB)
+    if not DB.exists():
+        print(f"FAIL: warehouse not found: {DB} — run "
+              "python3 src/run_pipeline.py --rebuild first", file=sys.stderr)
+        return 1
+    if not TESTS_DIR.is_dir() or not list(TESTS_DIR.glob("*.sql")):
+        print(f"FAIL: no SQL tests found in {TESTS_DIR}", file=sys.stderr)
+        return 1
+    conn = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
     results = []
     for path in sorted(TESTS_DIR.glob("*.sql")):
         sql = path.read_text(encoding="utf-8")
@@ -32,8 +39,8 @@ def main():
     OUT.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(f"{passed}/{len(results)} tests passing -> {OUT}")
     conn.close()
-    sys.exit(0 if passed == len(results) else 1)
+    return 0 if passed == len(results) else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

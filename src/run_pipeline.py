@@ -8,7 +8,7 @@ schema + marts (fact_orders + dim_date/dim_product/dim_channel/
 dim_customer).
 
   python3 src/run_pipeline.py            # incremental load (new files only)
-  python3 src/run_pipeline.py --rebuild  # wipe the warehouse, load all 30 files fresh
+  python3 src/run_pipeline.py --rebuild  # wipe the warehouse, load all files fresh
 
 The .db file is never committed; it rebuilds from these scripts.
 """
@@ -16,6 +16,7 @@ import argparse
 import csv
 import hashlib
 import sqlite3
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -38,8 +39,19 @@ def run_sql(conn, path):
     conn.executescript(Path(path).read_text(encoding="utf-8"))
 
 
+EXPORT_ORDER = {
+    "fact_orders": "order_date, order_id",
+    "mart_sales_by_day": "order_date",
+    "mart_sales_by_channel": "revenue_pkr DESC, channel",
+    "mart_sales_by_category": "revenue_pkr DESC, category",
+    "mart_top_products": "revenue_pkr DESC, product_id",
+    "mart_sales_by_month": "month",
+}
+
+
 def export_csv(conn, table, path):
-    cur = conn.execute(f"SELECT * FROM {table}")
+    cur = conn.execute(
+        f"SELECT * FROM {table} ORDER BY {EXPORT_ORDER[table]}")
     cols = [d[0] for d in cur.description]
     rows = cur.fetchall()
     with open(path, "w", newline="", encoding="utf-8") as f:
@@ -55,6 +67,63 @@ def main():
                     help="wipe the warehouse and load all files fresh")
     args = ap.parse_args()
 
+    # Preflight everything BEFORE touching the warehouse: a missing
+    # folder, a bad header or a changed file must fail cleanly and
+    # leave the existing warehouse (and a --rebuild) untouched.
+    sql_files = ["schema.sql", "silver_orders.sql", "gold_dimensions.sql",
+                 "gold_facts.sql", "gold_marts.sql"]
+    missing_sql = [f for f in sql_files if not (ROOT / "sql" / f).exists()]
+    if missing_sql:
+        print(f"FAIL: missing SQL file(s): {', '.join(missing_sql)} "
+              f"in {ROOT / 'sql'}", file=sys.stderr)
+        return 1
+    if not RAW_DIR.is_dir():
+        print(f"FAIL: daily-file folder not found: {RAW_DIR} — create it "
+              "and drop sales_YYYY-MM-DD.csv files in it", file=sys.stderr)
+        return 1
+    files = sorted(RAW_DIR.glob("sales_*.csv"))
+    if not files:
+        print(f"FAIL: no sales_*.csv files in {RAW_DIR}", file=sys.stderr)
+        return 1
+    parsed = {}
+    for path in files:
+        with open(path, newline="", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            header = reader.fieldnames or []
+            rows = list(reader)
+        absent = [c for c in FIELDS if c not in header]
+        if absent:
+            print(f"FAIL: {path.name} is missing column(s): "
+                  f"{', '.join(absent)} (expected {', '.join(FIELDS)})",
+                  file=sys.stderr)
+            return 1
+        parsed[path] = rows
+    if DB.exists() and not args.rebuild:
+        probe = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+        tables = {r[0] for r in probe.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'")}
+        probe.close()
+        need = {"bronze_orders", "silver_orders", "quarantine_orders",
+                "pipeline_load_log", "fact_orders", "dim_date",
+                "dim_product", "dim_channel", "dim_customer"}
+        if not need.issubset(tables):
+            print(f"FAIL: {DB} exists but is not a pipeline warehouse "
+                  f"(missing {', '.join(sorted(need - tables))}) — run "
+                  "with --rebuild to recreate it", file=sys.stderr)
+            return 1
+        probe = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+        logged = dict(probe.execute(
+            "SELECT file_name, file_hash FROM pipeline_load_log"))
+        probe.close()
+        for path in files:
+            if path.name in logged and logged[path.name] != file_hash(path):
+                print(f"FAIL: {path.name} was already loaded with "
+                      "different contents — a corrected re-export under "
+                      "the same name cannot be merged safely; run with "
+                      "--rebuild to reload every file fresh",
+                      file=sys.stderr)
+                return 1
+
     if args.rebuild and DB.exists():
         DB.unlink()
         print("rebuild: wiped pipeline.db")
@@ -66,7 +135,6 @@ def main():
         run_sql(conn, ROOT / "sql" / "schema.sql")
         print("created schema in pipeline.db")
 
-    files = sorted(RAW_DIR.glob("sales_*.csv"))
     loaded_now = skipped = 0
     for path in files:
         h = file_hash(path)
@@ -76,8 +144,7 @@ def main():
         if already:
             skipped += 1
             continue
-        with open(path, newline="", encoding="utf-8") as f:
-            rows = list(csv.DictReader(f))
+        rows = parsed[path]
         conn.executemany(
             "INSERT INTO bronze_orders (" + ", ".join(FIELDS) + ", source_file, file_hash) "
             "VALUES (" + ", ".join("?" * len(FIELDS)) + ", ?, ?)",
@@ -120,7 +187,8 @@ def main():
     print(f"files loaded this run: {loaded_now}, skipped (already loaded): {skipped}")
     conn.close()
     print(f"wrote {DB}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

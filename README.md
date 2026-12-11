@@ -41,8 +41,10 @@ files it has not seen before (SHA-256 in the control table
 
 **Validate:** every row is checked in SQL (`sql/silver_orders.sql`):
 order id present and first occurrence only; a real calendar date
-inside the 30-day window; quantity a whole number above 0; unit
-price a number above 0; discount 0–100; known category and channel.
+(any date — tomorrow's file loads, there is no fixed window);
+quantity a whole number above 0; unit price a number above 0;
+discount 0–100; category and channel present (a new category or
+channel loads — only a missing one is quarantined).
 Line totals are recomputed (quantity × price × (1 − discount)),
 never trusted from the file.
 
@@ -53,7 +55,8 @@ never trusted from the file.
 export instead of arguing about the dashboard.
 
 **Store:** gold star schema — `fact_orders` (one row per order) +
-`dim_date` (30 days) / `dim_product` (24) / `dim_channel` (3) /
+`dim_date` (a calendar-complete 30 days here, zero-order days
+included) / `dim_product` (24) / `dim_channel` (3) /
 `dim_customer` (240) — plus five marts the Power BI model reads.
 
 **Visualise:** a Power BI model (star schema, 12 DAX measures,
@@ -99,7 +102,7 @@ Weekend means Friday–Sunday in this market (the shop's busy days).
 | `src/build_previews.py` | Builds the 4 Power BI page previews + the star-schema diagram |
 | `src/build_workbook.py` | Builds the workbook: 6 sheets, live formulas |
 | `src/build_report.py` | Builds the 2-page report PDF + `dq_report.md` |
-| `src/checks.py` | Verification suite — 166 automated checks, all passing (incl. LibreOffice recalc + a second pipeline run that must add 0 rows) |
+| `src/checks.py` | Verification suite — 174 automated checks, all passing (incl. LibreOffice recalc + a second pipeline run that must add 0 rows) |
 | `requirements.txt` | Pinned: `openpyxl==3.1.2`, `reportlab==5.0.1`, `matplotlib==3.8.4`, `pandas==2.1.4` (Python 3.12) |
 
 ## How it fits together
@@ -132,7 +135,7 @@ data/raw/daily/sales_2026-10-25.csv ... sales_2026-11-23.csv (30 files, 2,111 ro
 - **69.8 orders per day · PKR 1,285,784.65 revenue per day**
 - **Best day 2026-11-20: PKR 1,962,402.65 on 76 orders** · **worst
   day 2026-10-30: PKR 838,444.90 on 78 orders**
-- **14/14 data-quality tests passing** · **166 automated checks passing
+- **14/14 data-quality tests passing** · **174 automated checks passing
   (incl. a second pipeline run adding 0 rows)**
 
 ## Sales by channel (PKR)

@@ -14,27 +14,34 @@ Power BI Desktop → Get Data → Text/CSV → import
 - Set `quantity` to Whole Number; `unit_price_pkr`,
   `discount_pct`, `line_total_pkr` to Decimal Number.
 - Set `order_date` to Date.
-- **dim_date:** Reference `fact_orders`, keep `order_date` only,
-  Remove Duplicates, then Add Column → Year, Month, Month Name, Day,
-  Day Name from the date; add a custom column `is_weekend` =
+- **dim_date:** export it from the warehouse with the query in
+  `powerbi/model.md` (calendar-complete — zero-order days included,
+  which DATEADD needs), set `order_date` to Date, and mark it as the
+  date table (Table tools → Mark as date table). Building it from
+  fact dates alone would drop zero-order days and break the
+  prior-period measure. If you must build it in Power Query, start
+  from a calendar list covering the fact's min–max dates, then add
+  Year, Month, Month Name, Day, Day Name; add a custom column
+  `is_weekend` =
   `if Date.DayOfWeek([order_date], Day.Sunday) = 0 or
   Date.DayOfWeek([order_date], Day.Sunday) = 5 or
   Date.DayOfWeek([order_date], Day.Sunday) = 6 then 1 else 0`
   (Sunday, Friday, Saturday — weekend is Friday–Sunday in this
   market, the shop's busy days).
-  (Or export it from SQLite with the query in `powerbi/model.md`.)
-- **dim_product:** Reference `fact_orders`, keep `product_id`,
-  `product_name`, `category`, `unit_price_pkr`, Remove Duplicates on
-  `product_id`.
+  (The warehouse export already carries this column.)
+- **dim_product:** export it from the warehouse with the query in
+  `powerbi/model.md` (latest name/category/price per product). A
+  Power Query dedupe on `product_id` keeps an arbitrary row, so use
+  it only if names and prices never change.
 - **dim_channel:** Reference `fact_orders`, keep `channel`, Remove
   Duplicates.
 - **dim_customer:** Reference `fact_orders`, Group By `customer_id`
   → `orders` = Count Rows, `total_spent_pkr` = Sum of
   `line_total_pkr`.
-- Import the four mart CSVs from `outputs/` as standalone tables
+- Import the five mart CSVs from `outputs/` as standalone tables
   (`mart_sales_by_day`, `mart_sales_by_channel`,
-  `mart_sales_by_category`, `mart_top_products`) for the
-  pre-aggregated visuals. Load.
+  `mart_sales_by_category`, `mart_top_products`,
+  `mart_sales_by_month`) for the pre-aggregated visuals. Load.
 
 ## 2. Relationships (2 min, Model view)
 
@@ -56,8 +63,9 @@ Modeling → New measure, paste each measure from
 `powerbi/dax_measures.md` (12 measures): Total Revenue, Total
 Orders, Total Units, Average Order Value, Orders Per Day, Revenue
 Per Day, Revenue Prior Period, Revenue Growth vs Prior Period %,
-Top Category Revenue, Top Product Revenue, In-store Share %,
-Online + WhatsApp Share %. Format revenue measures as whole PKR,
+Top Category Revenue, Top Product Revenue, Channel Share %,
+Online + WhatsApp Share % (the last names this sample's channels —
+edit its literals to the client's). Format revenue measures as whole PKR,
 shares as %.
 
 Note: Revenue Prior Period is blank on this SAMPLE — the window is
@@ -82,7 +90,7 @@ needs rebuilding.
 1. Donut chart: Total Revenue by `dim_channel[channel]` — In-store
    first.
 2. Bar chart: Total Orders by channel.
-3. Table: channel, Total Orders, Total Revenue, In-store Share %.
+3. Table: channel, Total Orders, Total Revenue, Channel Share %.
 
 **Page 3 — Top products** (see `powerbi/previews/top_products.png`):
 1. Bar chart: Total Revenue by `dim_product[product_name]`, top 10.
