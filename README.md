@@ -103,7 +103,7 @@ Weekend means Friday–Sunday in this market (the shop's busy days).
 | `src/build_workbook.py` | Builds the workbook: 6 sheets, live formulas |
 | `src/build_report.py` | Builds the 2-page report PDF + `dq_report.md` |
 | `src/checks.py` | Verification suite — 174 automated checks, all passing (incl. LibreOffice recalc + a second pipeline run that must add 0 rows) |
-| `requirements.txt` | Pinned: `openpyxl==3.1.2`, `reportlab==5.0.1`, `matplotlib==3.8.4`, `pandas==2.1.4` (Python 3.12) |
+| `requirements.txt` | Pinned: `openpyxl==3.1.2`, `reportlab==5.0.1`, `matplotlib==3.8.4` (Python 3.12) |
 
 ## How it fits together
 

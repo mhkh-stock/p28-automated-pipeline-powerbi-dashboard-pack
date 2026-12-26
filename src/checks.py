@@ -418,8 +418,9 @@ def main():
     check(".gitignore excludes *.db", "*.db" in gitignore)
     check(".db exists locally (never uploaded)", DB.exists())
     req = (ROOT / "requirements.txt").read_text()
-    for pkg in ["openpyxl==", "reportlab==", "matplotlib==", "pandas=="]:
+    for pkg in ["openpyxl==", "reportlab==", "matplotlib=="]:
         check(f"requirements pins {pkg}", pkg in req)
+    check("requirements pins no unused pandas", "pandas" not in req)
 
     # ---- 10b. Round-2 regressions: nothing sample-shaped is hardcoded ----
     silver_sql = (ROOT / "sql" / "silver_orders.sql").read_text()

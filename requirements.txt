@@ -4,6 +4,5 @@
 openpyxl==3.1.2
 reportlab==5.0.1
 matplotlib==3.8.4
-pandas==2.1.4
-# Python 3.12. The pipeline itself is SQL + stdlib; pandas is used only
-# by the preview renders and the workbook checks.
+# Python 3.12. The pipeline itself is SQL + stdlib; openpyxl, reportlab
+# and matplotlib are used only by the workbook, report and previews.

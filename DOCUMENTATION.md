@@ -290,7 +290,7 @@ One requirement is stated plainly. `src/checks.py` needs LibreOffice (`soffice`)
 
 From a fresh clone, five steps rebuild everything. Python 3.12 is the target version.
 
-1. Install the pinned packages: `pip install -r requirements.txt` (openpyxl 3.1.2, reportlab 5.0.1, matplotlib 3.8.4, pandas 2.1.4).
+1. Install the pinned packages: `pip install -r requirements.txt` (openpyxl 3.1.2, reportlab 5.0.1, matplotlib 3.8.4).
 2. Build the warehouse: `python3 src/run_pipeline.py --rebuild`. This loads all 30 daily files into `data/processed/pipeline.db`, exports `fact_orders.csv`, and writes the five mart CSV files. Expect bronze 2,111, silver 2,094, quarantine 17, fact 2,094. (The SAMPLE daily files are already in the repo. `python3 src/generate_data.py` regenerates them byte-identically, but it first deletes every `sales_*.csv` in the folder, so never run it over a client's real files.)
 3. Run the tests and headlines: `python3 src/run_tests.py` (expect 14/14 passing), then `python3 src/headlines.py` (writes `outputs/analysis.json`).
 4. Build the deliverables: `python3 src/build_previews.py`, then `python3 src/build_workbook.py`, then `python3 src/build_report.py` (the 2-page PDF plus `dq_report.md`).
@@ -371,7 +371,6 @@ I state the limits plainly, including the ones I found while checking my own wor
 
 **Small sample-shaped pieces remain.** The Online + WhatsApp Share % DAX measure names this sample's channels. The preview donut colours name them too, with a fallback palette for other channels. The report's method text states the counts "14 data-quality tests", "12 DAX measures", and "4 page previews" as fixed words. The top-products mart takes the top 10 by revenue with no tie-breaker, and best/worst day and top category, channel, and product picks have no tie-breaker either; an exact tie would pick whichever row the database returns first. The 7-day moving average in the overview preview uses partial windows for its first 6 points.
 
-**`requirements.txt` pins one package nothing imports.** pandas 2.1.4 is pinned, and its comment says the previews and workbook checks use it. In the code as shipped, no script imports pandas; the pipeline is SQL plus the standard library, with openpyxl, reportlab, and matplotlib for the deliverables. Installing the pin is harmless, but the comment overstates it.
 
 **Revenue is all this pack knows.** There is no cost, margin, profit, stock level, returns, or payment-method data in the export, so the dashboard claims none of those. There is no year-ago comparison in a single 30-day window. The prior-period measure compares against the previous 30 days, not the same calendar month last year, and it stays blank until enough files exist.
 
@@ -386,7 +385,7 @@ README.md                  Front page: question, method, headline numbers, repro
 PACKAGE-NOTE.md            How I sell this as a service: tiers, scope, honest notes
 DOCUMENTATION.md           This document
 LICENSE                    Copyright notice: viewing only, no reuse without permission
-requirements.txt           Pinned packages: openpyxl, reportlab, matplotlib, pandas
+requirements.txt           Pinned packages: openpyxl, reportlab, matplotlib
 .gitignore                 Excludes *.db, the LibreOffice recalc scratch, and __pycache__/
 
 data/
